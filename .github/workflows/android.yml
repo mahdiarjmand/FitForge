@@ -1,5 +1,5 @@
 
-name: Build FitForge Android APK
+name: Build FitForge APK
 
 on:
   workflow_dispatch:
@@ -13,14 +13,13 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -34,41 +33,31 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Build web application
+      - name: Build Vite
         run: npm run build
 
-      - name: Verify build output
-        run: |
-          if [ ! -f dist/index.html ]; then
-            echo "Error: dist/index.html was not generated."
-            exit 1
-          fi
+      - name: Check dist
+        run: test -f dist/index.html
 
-      - name: Add Android platform
+      - name: Add Android
         run: npx cap add android
 
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Build APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
       - name: Verify APK
-        run: |
-          APK="android/app/build/outputs/apk/debug/app-debug.apk"
-          if [ ! -f "$APK" ]; then
-            echo "Error: APK file was not generated."
-            exit 1
-          fi
-          ls -lh "$APK"
+        run: test -f android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FitForge-Android-APK
+          name: FitForge-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
